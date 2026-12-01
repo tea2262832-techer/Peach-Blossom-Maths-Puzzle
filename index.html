@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ももの花パズル｜学習プリント作成アプリ</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: 子どもにも読みやすい丸ゴシック -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --font-jp: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', 'Yu Gothic', sans-serif;
+    }
+
+    body {
+      font-family: var(--font-jp);
+      background-color: #fdf6f7;
+      color: #2d2628;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    /* ===== A4 縦 用紙スタイル (210mm x 297mm) ===== */
+    .a4-sheet {
+      width: 210mm;
+      height: 297mm;
+      background: #ffffff;
+      box-sizing: border-box;
+      padding: 12mm 13mm 11mm 13mm;
+      margin: 0 auto;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(45, 38, 40, 0.12), 0 2px 6px rgba(45, 38, 40, 0.06);
+      border-radius: 4px;
+    }
+
+    /* 画面表示時：小さい画面でも横スクロールせずA4比率でプレビューできるように縮小ラッパーを用意 */
+    .preview-scale-wrapper {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .sheet-outer {
+      width: 210mm;
+      transform-origin: top center;
+    }
+
+    /* メニュー画面：端末サイズに応じたレスポンシブ＆自動スケーリング用 */
+    #menu-screen {
+      min-height: 100vh;
+      min-height: 100dvh;
+      width: 100%;
+      overflow-x: hidden;
+    }
+
+    #menu-card {
+      width: 100%;
+      max-width: 1280px;
+      transform-origin: center center;
+      will-change: transform;
+    }
+
+    @media (min-width: 900px) {
+      #menu-screen {
+        height: 100vh;
+        height: 100dvh;
+        overflow: hidden;
+      }
+
+      #menu-card {
+        /* 端末の横幅に合わせて自動的に最適な横幅に調整 */
+        width: clamp(860px, 94vw, 1280px);
+      }
+    }
+
+    /* カラーモード / 白黒モードのテーマ変数 */
+    .theme-color {
+      --ink-main: #2d2628;
+      --ink-sub: #6b5b60;
+      --accent-border: #e88ca5;
+      --accent-bg: #fff5f8;
+      --accent-strong: #d95d82;
+      --flower-stroke: #3a2d32;
+      --flower-fill: #ffffff;
+      --flower-center: #f9d5df;
+      --badge-fill: #ffffff;
+      --badge-wave: #f29cb5;
+      --badge-stroke: #3a2d32;
+      --ans-color: #d9386a;
+    }
+
+    .theme-mono {
+      --ink-main: #111111;
+      --ink-sub: #444444;
+      --accent-border: #333333;
+      --accent-bg: #f5f5f5;
+      --accent-strong: #111111;
+      --flower-stroke: #111111;
+      --flower-fill: #ffffff;
+      --flower-center: #e5e5e5;
+      --badge-fill: #ffffff;
+      --badge-wave: #b5b5b5;
+      --badge-stroke: #111111;
+      --ans-color: #111111;
+    }
+
+    .a4-sheet {
+      color: var(--ink-main);
+    }
+
+    /* ふりがな調整 */
+    ruby rt {
+      font-size: 0.52em;
+      font-weight: 500;
+      color: var(--ink-sub);
+    }
+
+    /* ===== 印刷専用CSS (@media print) ===== */
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+
+    @media print {
+      html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        width: 210mm;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      #preview-screen {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+
+      .preview-scale-wrapper {
+        display: block !important;
+        gap: 0 !important;
+      }
+
+      .sheet-outer {
+        transform: none !important;
+        width: 210mm !important;
+        height: 297mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        page-break-after: always;
+        break-after: page;
+      }
+
+      .sheet-outer:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+
+      .a4-sheet {
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        margin: 0 !important;
+        width: 210mm !important;
+        height: 297mm !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- =====================================================================
+       1. メニュー画面 (Menu Screen - 端末サイズ自動フィットレイアウト)
+       ===================================================================== -->
+  <div id="menu-screen" class="no-print flex items-center justify-center p-3 sm:p-4 lg:p-6">
+    <div id="menu-card" class="bg-white rounded-3xl shadow-xl border border-pink-100 overflow-hidden shrink-0">
+      <!-- ヘッダーバナー（画面幅に応じて折り返し対応） -->
+      <div class="bg-gradient-to-r from-pink-500 via-rose-400 to-pink-400 px-5 sm:px-7 py-4 text-white relative overflow-hidden flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 sm:gap-4">
+        <div class="relative z-10 flex items-center gap-3.5">
+          <div class="w-11 h-11 sm:w-12 sm:h-12 bg-white/20 backdrop-blur rounded-2xl flex items-center justify-center shrink-0">
+            <!-- ももの花アイコン -->
+            <svg viewBox="0 0 100 100" class="w-8 h-8 sm:w-9 sm:h-9">
+              <path d="M50 11 C57 11 63 17 61 28 C71 23 82 28 84 36 C86 44 80 51 70 53 C79 59 80 71 73 77 C66 83 56 80 50 71 C44 80 34 83 27 77 C20 71 21 59 30 53 C20 51 14 44 16 36 C18 28 29 23 39 28 C37 17 43 11 50 11 Z" fill="#ffffff" stroke="#be185d" stroke-width="3.5" stroke-linejoin="round"/>
+              <circle cx="50" cy="51" r="10" fill="#fbcfe8"/>
+            </svg>
+          </div>
+          <div>
+            <p class="text-[11px] sm:text-xs font-bold tracking-wider uppercase text-pink-100">A4縦 学習プリント作成アプリ</p>
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight leading-tight">ももの花パズル</h1>
+          </div>
+        </div>
+        <!-- ヘッダー右側のルール要約バッジ -->
+        <div class="relative z-10 bg-white/15 backdrop-blur-sm border border-white/25 rounded-2xl px-3.5 sm:px-4 py-2 text-[11px] sm:text-xs leading-relaxed text-white">
+          <span class="font-extrabold">ルール：</span>
+          ① 指定の数字を入れる　② たて・横に同じ数字はNG　③ 間の丸は2つの数字のちがい（差）
+        </div>
+        <!-- 背景の装飾花びら -->
+        <svg viewBox="0 0 100 100" class="w-36 h-36 absolute -right-6 -bottom-10 opacity-15 pointer-events-none">
+          <path d="M50 11 C57 11 63 17 61 28 C71 23 82 28 84 36 C86 44 80 51 70 53 C79 59 80 71 73 77 C66 83 56 80 50 71 C44 80 34 83 27 77 C20 71 21 59 30 53 C20 51 14 44 16 36 C18 28 29 23 39 28 C37 17 43 11 50 11 Z" fill="#ffffff"/>
+        </svg>
+      </div>
+
+      <!-- メニュー本体（狭い画面は1カラム、広い画面は横広2カラムに自動切替） -->
+      <div class="p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-stretch">
+        <!-- 左カラム：1.難易度・2.問題数・3.枚数を縦3段でバランスよく配置 (7/12) -->
+        <div class="lg:col-span-7 flex flex-col gap-3.5">
+          <!-- 1. 難易度選択 -->
+          <div class="bg-gray-50/70 border border-gray-200/80 rounded-2xl p-3.5 sm:p-4">
+            <label class="block text-sm font-extrabold text-gray-800 mb-2.5">
+              1. 難易度（使う数字とマス）をえらぶ
+            </label>
+            <div id="difficulty-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <!-- 初級 -->
+              <button type="button" data-diff="easy" class="diff-btn text-left p-3 rounded-xl border-2 transition-all cursor-pointer focus:outline-none">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="font-extrabold text-sm text-gray-900">初級</span>
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 shrink-0">1〜4・4×4</span>
+                </div>
+                <p class="text-[11px] text-gray-500 mt-1.5 leading-snug">1〜4の数字で推理する基本レベル。</p>
+              </button>
+
+              <!-- 中級 -->
+              <button type="button" data-diff="normal" class="diff-btn text-left p-3 rounded-xl border-2 transition-all cursor-pointer focus:outline-none">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="font-extrabold text-sm text-gray-900">中級</span>
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 shrink-0">1〜5・5×5</span>
+                </div>
+                <p class="text-[11px] text-gray-500 mt-1.5 leading-snug">1〜5の本格5×5マス。しっかり考えよう。</p>
+              </button>
+
+              <!-- 上級 -->
+              <button type="button" data-diff="hard" class="diff-btn text-left p-3 rounded-xl border-2 transition-all cursor-pointer focus:outline-none">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="font-extrabold text-sm text-gray-900">上級</span>
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 shrink-0">1〜6・6×6</span>
+                </div>
+                <p class="text-[11px] text-gray-500 mt-1.5 leading-snug">1〜6の難関6×6マス！パズル名人向け。</p>
+              </button>
+            </div>
+          </div>
+
+          <!-- 2. 1ページの問題数 -->
+          <div class="bg-gray-50/70 border border-gray-200/80 rounded-2xl p-3.5 sm:p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <label class="text-sm font-extrabold text-gray-800">2. 1ページの問題数</label>
+              <p id="perpage-note" class="text-[11px] font-medium text-gray-400 leading-tight">
+                ※ 中級・上級は最大2問まで
+              </p>
+            </div>
+            <div class="grid grid-cols-3 gap-2.5">
+              <button type="button" data-perpage="1" class="perpage-btn py-2.5 px-2 rounded-xl border-2 text-center transition-all cursor-pointer">
+                <div class="text-sm font-extrabold leading-tight">1問</div>
+                <div class="text-[10px] opacity-75 mt-0.5">大きくゆったり</div>
+              </button>
+              <button type="button" data-perpage="2" class="perpage-btn py-2.5 px-2 rounded-xl border-2 text-center transition-all cursor-pointer">
+                <div class="text-sm font-extrabold leading-tight">2問</div>
+                <div class="text-[10px] opacity-75 mt-0.5">バランス標準</div>
+              </button>
+              <button type="button" data-perpage="4" id="btn-perpage-4" class="perpage-btn py-2.5 px-2 rounded-xl border-2 text-center transition-all cursor-pointer">
+                <div class="text-sm font-extrabold leading-tight">4問</div>
+                <div class="text-[10px] opacity-75 mt-0.5">たっぷり練習</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- 3. プリント枚数 (最大50枚) -->
+          <div class="bg-gray-50/70 border border-gray-200/80 rounded-2xl p-3.5 sm:p-4 flex-1 flex flex-col justify-center">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <label for="opt-pages" class="text-sm font-extrabold text-gray-800">3. プリント枚数（1〜50枚）</label>
+              <div class="flex items-center gap-1.5">
+                <input id="opt-pages" type="number" min="1" max="50" value="1"
+                  class="w-16 px-2 py-1 text-right rounded-lg border border-gray-300 bg-white text-sm font-extrabold text-rose-600 focus:ring-2 focus:ring-rose-300 outline-none" />
+                <span class="text-xs font-bold text-gray-600">枚</span>
+              </div>
+            </div>
+            <input id="opt-pages-range" type="range" min="1" max="50" value="1"
+              class="w-full accent-rose-500 cursor-pointer h-2 bg-pink-100 rounded-lg" />
+            <div class="grid grid-cols-5 gap-2 mt-2.5">
+              <button type="button" data-pages="1" class="pages-preset-btn py-1.5 rounded-lg bg-white border border-gray-200 hover:border-rose-300 text-xs font-bold text-gray-600 cursor-pointer transition-colors">1枚</button>
+              <button type="button" data-pages="5" class="pages-preset-btn py-1.5 rounded-lg bg-white border border-gray-200 hover:border-rose-300 text-xs font-bold text-gray-600 cursor-pointer transition-colors">5枚</button>
+              <button type="button" data-pages="10" class="pages-preset-btn py-1.5 rounded-lg bg-white border border-gray-200 hover:border-rose-300 text-xs font-bold text-gray-600 cursor-pointer transition-colors">10枚</button>
+              <button type="button" data-pages="20" class="pages-preset-btn py-1.5 rounded-lg bg-white border border-gray-200 hover:border-rose-300 text-xs font-bold text-gray-600 cursor-pointer transition-colors">20枚</button>
+              <button type="button" data-pages="50" class="pages-preset-btn py-1.5 rounded-lg bg-white border border-gray-200 hover:border-rose-300 text-xs font-bold text-gray-600 cursor-pointer transition-colors">50枚</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右カラム：印刷設定＆作成ボタン (5/12) -->
+        <div class="lg:col-span-5 flex flex-col justify-between bg-pink-50/50 border border-pink-100 rounded-2xl p-4 sm:p-5">
+          <div class="space-y-4">
+            <label class="block text-sm font-extrabold text-gray-800">
+              4. プリントの印刷設定
+            </label>
+
+            <!-- タイトル入力 -->
+            <div>
+              <label for="opt-title" class="block text-xs font-bold text-gray-600 mb-1">プリントのタイトル</label>
+              <input id="opt-title" type="text" value="ももの花パズル" maxlength="24"
+                class="w-full px-3.5 py-2 rounded-xl border border-gray-200 bg-white text-sm font-bold focus:ring-2 focus:ring-rose-300 focus:border-rose-400 outline-none" />
+            </div>
+
+            <!-- カラー設定 -->
+            <div>
+              <label class="block text-xs font-bold text-gray-600 mb-1">印刷カラー</label>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="color-mono" class="color-opt-btn py-2 px-3 rounded-xl border-2 text-xs font-bold transition-all cursor-pointer">
+                  白黒（省インク）
+                </button>
+                <button type="button" id="color-pink" class="color-opt-btn py-2 px-3 rounded-xl border-2 text-xs font-bold transition-all cursor-pointer">
+                  もも色カラー
+                </button>
+              </div>
+            </div>
+
+            <!-- チェックボックスオプション -->
+            <div class="space-y-2 pt-1">
+              <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                <input id="opt-rules" type="checkbox" checked class="w-4 h-4 rounded text-rose-500 focus:ring-rose-400 border-gray-300 accent-rose-500" />
+                <span class="text-xs font-bold text-gray-700">ルール説明をのせる（ふりがな付き）</span>
+              </label>
+              <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                <input id="opt-answer" type="checkbox" checked class="w-4 h-4 rounded text-rose-500 focus:ring-rose-400 border-gray-300 accent-rose-500" />
+                <span class="text-xs font-bold text-gray-700">答えのページをつける（後半にまとめて出力）</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 作成ボタン -->
+          <div class="pt-4 mt-4 border-t border-pink-100">
+            <button id="btn-generate" type="button"
+              class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 active:scale-[0.99] text-white font-extrabold text-base shadow-lg shadow-rose-200 transition-all flex items-center justify-center gap-2 cursor-pointer">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              A4縦プリントを作成する
+            </button>
+            <p class="text-center text-[11px] text-gray-400 mt-2">
+              ※ すべて答えが1通りに決まる（唯一解）問題です
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 生成中オーバーレイ（複数枚作成時の進捗表示） -->
+  <div id="loading-overlay" class="no-print hidden fixed inset-0 z-50 bg-gray-900/45 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl border border-pink-100 px-8 py-6 w-full max-w-sm text-center">
+      <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-pink-50 flex items-center justify-center">
+        <svg class="w-7 h-7 text-rose-500 animate-spin" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+        </svg>
+      </div>
+      <p class="font-extrabold text-gray-800 text-base">パズルを作成しています...</p>
+      <p id="loading-status" class="text-xs font-bold text-rose-500 mt-1">0 / 1 枚</p>
+      <div class="w-full h-2.5 bg-pink-100 rounded-full overflow-hidden mt-3">
+        <div id="loading-bar" class="h-full bg-gradient-to-r from-rose-500 to-pink-400 rounded-full transition-all duration-150" style="width: 0%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       2. プリントプレビュー・印刷画面 (Preview & Print Screen)
+       ===================================================================== -->
+  <div id="preview-screen" class="hidden min-h-screen pb-12">
+    <!-- 操作ツールバー (印刷時は非表示) -->
+    <div class="no-print sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-pink-100 shadow-sm">
+      <div class="w-full max-w-6xl mx-auto px-3 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2">
+          <button id="btn-back" type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-sm transition-colors cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+            メニューにもどる
+          </button>
+          <span id="toolbar-badge" class="hidden sm:inline-block text-xs font-extrabold px-3 py-1.5 rounded-full bg-pink-50 text-rose-600 border border-pink-200">
+            ふつう
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-regenerate" type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-sm transition-colors cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            別の問題にする
+          </button>
+
+          <button id="btn-print" type="button"
+            class="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-extrabold text-sm shadow-md shadow-rose-200 transition-colors cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            </svg>
+            A4縦で印刷 / PDF保存
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 通知トースト (alertの代わり) -->
+    <div id="toast" class="no-print fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-gray-900/90 text-white text-sm font-bold shadow-lg opacity-0 pointer-events-none transition-opacity duration-300">
+      新しい問題を作成しました！
+    </div>
+
+    <!-- A4プリント本体コンテナ -->
+    <div class="pt-6 px-3 sm:px-6">
+      <div id="sheets-container" class="preview-scale-wrapper">
+        <!-- JSでA4シート（問題ページ・解答ページ）をここに生成 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       3. JavaScript ロジック (パズル生成エンジン・唯一解ソルバー・SVG描画)
+       ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* -------------------------------------------------------------------
+       * 状態管理 (State)
+       * ------------------------------------------------------------------- */
+      const state = {
+        difficulty: 'easy',   // easy (4x4) | normal (5x5) | hard (6x6)
+        perPage: 2,           // 1 | 2 | 4 (中級・上級は最大2)
+        pageCount: 1,         // 1 .. 50
+        title: 'ももの花パズル',
+        colorMode: 'mono',    // mono | color
+        showRules: true,
+        includeAnswer: true,
+        pages: []             // 生成済みページ配列: Array<Array<Puzzle>>
+      };
+
+      const DIFF_CONFIG = {
+        easy: {
+          label: '初級（かんたん）',
+          size: 4,
+          maxNum: 4,
+          maxPerPage: 4,
+          minGivens: 3,
+          maxGivens: 5,
+          preferLargeDiff: false,
+          star: '★☆☆'
+        },
+        normal: {
+          label: '中級（ふつう）',
+          size: 5,
+          maxNum: 5,
+          maxPerPage: 2,
+          minGivens: 5,
+          maxGivens: 7,
+          preferLargeDiff: false,
+          star: '★★☆'
+        },
+        hard: {
+          label: '上級（むずかしい）',
+          size: 6,
+          maxNum: 6,
+          maxPerPage: 2,
+          minGivens: 8,
+          maxGivens: 11,
+          preferLargeDiff: false,
+          star: '★★★'
+        }
+      };
+
+      // 指定された maxNum (3..6) に対して、差 d を作れる数字のビットマスク配列を生成
+      function buildDiffPossibleMasks(maxNum) {
+        const masks = [0];
+        for (let d = 1; d < maxNum; d++) {
+          let m = 0;
+          for (let v = 1; v <= maxNum; v++) {
+            if (v - d >= 1 || v + d <= maxNum) {
+              m |= (1 << (v - 1));
+            }
+          }
+          masks.push(m);
+        }
+        return masks;
+      }
+
+      /* -------------------------------------------------------------------
+       * ユーティリティ関数
+       * ------------------------------------------------------------------- */
+      function shuffle(arr) {
+        const a = arr.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      }
+
+      function popcount(mask) {
+        let c = 0;
+        let m = mask;
+        while (m) {
+          c += m & 1;
+          m >>= 1;
+        }
+        return c;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      /* -------------------------------------------------------------------
+       * ステップ1: 完成盤面（1〜maxNum のラテン方陣）をランダム生成
+       * ------------------------------------------------------------------- */
+      function generateSolutionGrid(N, maxNum) {
+        const grid = Array.from({ length: N }, () => Array(N).fill(0));
+        const rowMask = new Int32Array(N);
+        const colMask = new Int32Array(N);
+        const baseNums = Array.from({ length: maxNum }, (_, i) => i + 1);
+
+        function fill(idx) {
+          if (idx === N * N) return true;
+          const r = Math.floor(idx / N);
+          const c = idx % N;
+          const nums = shuffle(baseNums);
+          for (let i = 0; i < nums.length; i++) {
+            const v = nums[i];
+            const bit = 1 << (v - 1);
+            if ((rowMask[r] & bit) === 0 && (colMask[c] & bit) === 0) {
+              grid[r][c] = v;
+              rowMask[r] |= bit;
+              colMask[c] |= bit;
+              if (fill(idx + 1)) return true;
+              grid[r][c] = 0;
+              rowMask[r] &= ~bit;
+              colMask[c] &= ~bit;
+            }
+          }
+          return false;
+        }
+
+        fill(0);
+        return grid;
+      }
+
+      /* -------------------------------------------------------------------
+       * ステップ2: 高速・唯一解ソルバー (MRV + ビットマスク枝刈り + ノード上限)
+       * 与えられた盤面(givens)と差のヒント(hDiffs, vDiffs)から解の個数を数える
+       * limit=2 または nodeLimit に達した時点で即座に打ち切る（6×6高速化対応）
+       * ------------------------------------------------------------------- */
+      function countSolutions(N, maxNum, givens, hDiffs, vDiffs, limit = 2, nodeLimit = 6000) {
+        const allMask = (1 << maxNum) - 1;
+        const diffMasks = buildDiffPossibleMasks(maxNum);
+        const grid = givens.map(row => row.slice());
+        const rowMask = new Int32Array(N);
+        const colMask = new Int32Array(N);
+        const staticMask = Array.from({ length: N }, () => new Int32Array(N).fill(allMask));
+
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            if (c < N - 1 && hDiffs[r][c] > 0) {
+              const dm = diffMasks[hDiffs[r][c]];
+              staticMask[r][c] &= dm;
+              staticMask[r][c + 1] &= dm;
+            }
+            if (r < N - 1 && vDiffs[r][c] > 0) {
+              const dm = diffMasks[vDiffs[r][c]];
+              staticMask[r][c] &= dm;
+              staticMask[r + 1][c] &= dm;
+            }
+          }
+        }
+
+        let emptyCount = 0;
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            const v = grid[r][c];
+            if (v > 0) {
+              const bit = 1 << (v - 1);
+              if ((rowMask[r] & bit) || (colMask[c] & bit)) return 0;
+              rowMask[r] |= bit;
+              colMask[c] |= bit;
+            } else {
+              emptyCount++;
+            }
+          }
+        }
+
+        // 初期配置の差整合性チェック
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            if (c < N - 1 && hDiffs[r][c] > 0 && grid[r][c] > 0 && grid[r][c + 1] > 0) {
+              if (Math.abs(grid[r][c] - grid[r][c + 1]) !== hDiffs[r][c]) return 0;
+            }
+            if (r < N - 1 && vDiffs[r][c] > 0 && grid[r][c] > 0 && grid[r + 1][c] > 0) {
+              if (Math.abs(grid[r][c] - grid[r + 1][c]) !== vDiffs[r][c]) return 0;
+            }
+          }
+        }
+
+        let solutions = 0;
+        let nodes = 0;
+        let aborted = false;
+
+        function getCandidatesMask(r, c) {
+          let mask = staticMask[r][c] & ~(rowMask[r] | colMask[c]);
+          if (mask === 0) return 0;
+
+          // 左
+          if (c > 0 && hDiffs[r][c - 1] > 0 && grid[r][c - 1] > 0) {
+            const d = hDiffs[r][c - 1];
+            const nv = grid[r][c - 1];
+            let allowed = 0;
+            if (nv - d >= 1) allowed |= (1 << (nv - d - 1));
+            if (nv + d <= maxNum) allowed |= (1 << (nv + d - 1));
+            mask &= allowed;
+            if (mask === 0) return 0;
+          }
+          // 右
+          if (c < N - 1 && hDiffs[r][c] > 0 && grid[r][c + 1] > 0) {
+            const d = hDiffs[r][c];
+            const nv = grid[r][c + 1];
+            let allowed = 0;
+            if (nv - d >= 1) allowed |= (1 << (nv - d - 1));
+            if (nv + d <= maxNum) allowed |= (1 << (nv + d - 1));
+            mask &= allowed;
+            if (mask === 0) return 0;
+          }
+          // 上
+          if (r > 0 && vDiffs[r - 1][c] > 0 && grid[r - 1][c] > 0) {
+            const d = vDiffs[r - 1][c];
+            const nv = grid[r - 1][c];
+            let allowed = 0;
+            if (nv - d >= 1) allowed |= (1 << (nv - d - 1));
+            if (nv + d <= maxNum) allowed |= (1 << (nv + d - 1));
+            mask &= allowed;
+            if (mask === 0) return 0;
+          }
+          // 下
+          if (r < N - 1 && vDiffs[r][c] > 0 && grid[r + 1][c] > 0) {
+            const d = vDiffs[r][c];
+            const nv = grid[r + 1][c];
+            let allowed = 0;
+            if (nv - d >= 1) allowed |= (1 << (nv - d - 1));
+            if (nv + d <= maxNum) allowed |= (1 << (nv + d - 1));
+            mask &= allowed;
+            if (mask === 0) return 0;
+          }
+
+          return mask;
+        }
+
+        function search(remaining) {
+          if (solutions >= limit || aborted) return;
+          nodes++;
+          if (nodes > nodeLimit) {
+            aborted = true;
+            return;
+          }
+          if (remaining === 0) {
+            solutions++;
+            return;
+          }
+
+          let bestR = -1;
+          let bestC = -1;
+          let bestMask = 0;
+          let minCount = 10;
+
+          for (let r = 0; r < N; r++) {
+            for (let c = 0; c < N; c++) {
+              if (grid[r][c] === 0) {
+                const m = getCandidatesMask(r, c);
+                const cnt = popcount(m);
+                if (cnt === 0) return;
+                if (cnt < minCount) {
+                  minCount = cnt;
+                  bestR = r;
+                  bestC = c;
+                  bestMask = m;
+                  if (cnt === 1) break;
+                }
+              }
+            }
+            if (minCount === 1) break;
+          }
+
+          for (let v = 1; v <= maxNum; v++) {
+            const bit = 1 << (v - 1);
+            if (bestMask & bit) {
+              grid[bestR][bestC] = v;
+              rowMask[bestR] |= bit;
+              colMask[bestC] |= bit;
+
+              search(remaining - 1);
+
+              grid[bestR][bestC] = 0;
+              rowMask[bestR] &= ~bit;
+              colMask[bestC] &= ~bit;
+              if (solutions >= limit || aborted) return;
+            }
+          }
+        }
+
+        search(emptyCount);
+        // ノード上限に達した場合は安全側（唯一解と確定できない＝2以上扱い）として返す
+        return aborted ? limit : solutions;
+      }
+
+      /* -------------------------------------------------------------------
+       * ステップ3: 難易度に応じたパズル（問題＋解答）の自動生成
+       * ------------------------------------------------------------------- */
+      function generateSinglePuzzle(cfg) {
+        const N = cfg.size;
+        const maxNum = cfg.maxNum;
+        // 差バッジの最低配置数（総マス数の約1/3：4×4→6個、5×5→9個、6×6→12個）
+        const minEdges = Math.ceil((N * N) / 3);
+        let bestCandidate = null;
+
+        // 50枚一括生成でも高速に終わるよう試行回数を最適化
+        const maxAttempts = N >= 6 ? 3 : (N === 5 ? 4 : 8);
+        const nodeLimit = N >= 6 ? 2500 : 5000;
+
+        for (let attempt = 0; attempt < maxAttempts; attempt++) {
+          const solution = generateSolutionGrid(N, maxNum);
+          const givens = solution.map(row => row.slice());
+
+          const hDiffs = Array.from({ length: N }, (_, r) =>
+            Array.from({ length: N - 1 }, (_, c) => Math.abs(solution[r][c] - solution[r][c + 1]))
+          );
+          const vDiffs = Array.from({ length: N - 1 }, (_, r) =>
+            Array.from({ length: N }, (_, c) => Math.abs(solution[r][c] - solution[r + 1][c]))
+          );
+
+          // 1) ヒント数字を削る
+          const cells = shuffle(
+            Array.from({ length: N * N }, (_, idx) => ({ r: Math.floor(idx / N), c: idx % N }))
+          );
+          let currentGivens = N * N;
+          const targetGivens =
+            cfg.minGivens + Math.floor(Math.random() * (cfg.maxGivens - cfg.minGivens + 1));
+
+          for (const cell of cells) {
+            if (currentGivens <= targetGivens) break;
+            const backup = givens[cell.r][cell.c];
+            givens[cell.r][cell.c] = 0;
+            if (countSolutions(N, maxNum, givens, hDiffs, vDiffs, 2, nodeLimit) === 1) {
+              currentGivens--;
+            } else {
+              givens[cell.r][cell.c] = backup;
+            }
+          }
+
+          // 2) 両端にすでにヒント数字が入っている箇所の「ちがい」マークをすべて削除
+          //    （両端の数字が既知なので削除しても唯一解性は変わらない）
+          const edges = [];
+          for (let r = 0; r < N; r++) {
+            for (let c = 0; c < N - 1; c++) {
+              if (givens[r][c] > 0 && givens[r][c + 1] > 0) {
+                hDiffs[r][c] = 0;
+              } else {
+                edges.push({ type: 'h', r, c, val: hDiffs[r][c] });
+              }
+            }
+          }
+          for (let r = 0; r < N - 1; r++) {
+            for (let c = 0; c < N; c++) {
+              if (givens[r][c] > 0 && givens[r + 1][c] > 0) {
+                vDiffs[r][c] = 0;
+              } else {
+                edges.push({ type: 'v', r, c, val: vDiffs[r][c] });
+              }
+            }
+          }
+
+          // 3) 残った「ちがい」マークを minEdges を下回らない範囲で削ってスッキリさせる
+          let orderedEdges = shuffle(edges);
+          if (cfg.preferLargeDiff) {
+            orderedEdges.sort((a, b) => a.val - b.val);
+          }
+
+          let currentEdges = edges.length;
+          for (const e of orderedEdges) {
+            if (currentEdges <= minEdges) break;
+            if (e.type === 'h') {
+              const backup = hDiffs[e.r][e.c];
+              hDiffs[e.r][e.c] = 0;
+              if (countSolutions(N, maxNum, givens, hDiffs, vDiffs, 2, nodeLimit) === 1) {
+                currentEdges--;
+              } else {
+                hDiffs[e.r][e.c] = backup;
+              }
+            } else {
+              const backup = vDiffs[e.r][e.c];
+              vDiffs[e.r][e.c] = 0;
+              if (countSolutions(N, maxNum, givens, hDiffs, vDiffs, 2, nodeLimit) === 1) {
+                currentEdges--;
+              } else {
+                vDiffs[e.r][e.c] = backup;
+              }
+            }
+          }
+
+          // 4) まだヒントが多すぎれば追加で削る
+          if (currentGivens > cfg.maxGivens) {
+            for (const cell of shuffle(cells)) {
+              if (currentGivens <= cfg.maxGivens) break;
+              if (givens[cell.r][cell.c] === 0) continue;
+              const backup = givens[cell.r][cell.c];
+              givens[cell.r][cell.c] = 0;
+              if (countSolutions(N, maxNum, givens, hDiffs, vDiffs, 2, nodeLimit) === 1) {
+                currentGivens--;
+              } else {
+                givens[cell.r][cell.c] = backup;
+              }
+            }
+          }
+
+          // 5) 万が一 minEdges に満たない場合、両端が数字入りでない空の辺から不足分を追加（正解から算出するため唯一解維持）
+          if (currentEdges < minEdges) {
+            const addable = [];
+            for (let r = 0; r < N; r++) {
+              for (let c = 0; c < N - 1; c++) {
+                if (hDiffs[r][c] === 0 && !(givens[r][c] > 0 && givens[r][c + 1] > 0)) {
+                  addable.push({ type: 'h', r, c });
+                }
+              }
+            }
+            for (let r = 0; r < N - 1; r++) {
+              for (let c = 0; c < N; c++) {
+                if (vDiffs[r][c] === 0 && !(givens[r][c] > 0 && givens[r + 1][c] > 0)) {
+                  addable.push({ type: 'v', r, c });
+                }
+              }
+            }
+            for (const e of shuffle(addable)) {
+              if (currentEdges >= minEdges) break;
+              if (e.type === 'h') {
+                hDiffs[e.r][e.c] = Math.abs(solution[e.r][e.c] - solution[e.r][e.c + 1]);
+              } else {
+                vDiffs[e.r][e.c] = Math.abs(solution[e.r][e.c] - solution[e.r + 1][e.c]);
+              }
+              currentEdges++;
+            }
+          }
+
+          const candidate = {
+            size: N,
+            maxNum,
+            solution,
+            givens,
+            hDiffs,
+            vDiffs,
+            givenCount: currentGivens,
+            edgeCount: currentEdges,
+            badgeText: cfg.star
+          };
+
+          if (
+            currentGivens >= cfg.minGivens &&
+            currentGivens <= cfg.maxGivens &&
+            currentEdges >= minEdges
+          ) {
+            return candidate;
+          }
+
+          if (
+            !bestCandidate ||
+            Math.abs(currentGivens - targetGivens) < Math.abs(bestCandidate.givenCount - targetGivens)
+          ) {
+            bestCandidate = candidate;
+          }
+        }
+
+        return bestCandidate;
+      }
+
+      /* -------------------------------------------------------------------
+       * 複数ページ分の問題セットを非同期（チャンク分割）で生成
+       * 最大50枚でもブラウザがフリーズせず進捗バーが滑らかに動く
+       * ------------------------------------------------------------------- */
+      function generateAllPagesAsync(difficulty, perPage, pageCount, onProgress) {
+        return new Promise((resolve, reject) => {
+          const cfg = DIFF_CONFIG[difficulty];
+          const pages = [];
+          let currentPage = 0;
+
+          function step() {
+            try {
+              const startTime = performance.now();
+              // 1フレームあたり最大40msまで処理してUI描画に制御を返す
+              while (currentPage < pageCount) {
+                const pagePuzzles = [];
+                for (let i = 0; i < perPage; i++) {
+                  const p = generateSinglePuzzle(cfg);
+                  p.number = i + 1;
+                  pagePuzzles.push(p);
+                }
+                pages.push(pagePuzzles);
+                currentPage++;
+
+                if (performance.now() - startTime > 40) break;
+              }
+
+              if (onProgress) onProgress(currentPage, pageCount);
+
+              if (currentPage < pageCount) {
+                setTimeout(step, 0);
+              } else {
+                resolve(pages);
+              }
+            } catch (err) {
+              reject(err);
+            }
+          }
+
+          setTimeout(step, 16);
+        });
+      }
+
+      /* -------------------------------------------------------------------
+       * ステップ4: ももの花パズル盤面の SVG 生成
+       * ------------------------------------------------------------------- */
+      function renderPuzzleSVG(puzzle, isAnswer) {
+        const N = puzzle.size;
+        // 座標設計 (viewBox単位)
+        // 花びら外周(x: 8.5..91.5, y: 6..90)と間のバッジ(半径17.5)が絶対にぶつからない十分な余白を確保
+        const cellSize = 100;
+        const gap = 44;
+        const step = cellSize + gap;
+        const pad = 10;
+        const totalSize = pad * 2 + N * cellSize + (N - 1) * gap;
+
+        let svg = `<svg viewBox="0 0 ${totalSize} ${totalSize}" class="w-full h-full max-w-full max-h-full block select-none" xmlns="http://www.w3.org/2000/svg">`;
+
+        // 1. ももの花セルを描画
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            const x = pad + c * step;
+            const y = pad + r * step;
+            const givenVal = puzzle.givens[r][c];
+            const solVal = puzzle.solution[r][c];
+            const showVal = isAnswer ? solVal : givenVal;
+            const isFilledByAnswer = isAnswer && givenVal === 0;
+
+            svg += `<g transform="translate(${x}, ${y})">`;
+
+            // 5枚花びらのももの花（PDFのシルエットに準拠）
+            svg += `
+              <path d="M50 6
+                C59 6, 66 13, 63 25
+                C75 20, 88 26, 91 36
+                C94 46, 86 55, 74 58
+                C85 65, 86 79, 77 86
+                C69 93, 57 89, 50 78
+                C43 89, 31 93, 23 86
+                C14 79, 15 65, 26 58
+                C14 55, 6 46, 9 36
+                C12 26, 25 20, 37 25
+                C34 13, 41 6, 50 6 Z"
+                fill="var(--flower-fill)"
+                stroke="var(--flower-stroke)"
+                stroke-width="3.2"
+                stroke-linejoin="round" />
+            `;
+
+            // 空欄マスの場合は中央に薄いめしべ模様を表示（PDF準拠）
+            if (!showVal) {
+              svg += `<circle cx="50" cy="52" r="10" fill="var(--flower-center)" opacity="0.65" />`;
+              // 小さな花芯ドット
+              for (let k = 0; k < 5; k++) {
+                const ang = (k * 72 - 90) * (Math.PI / 180);
+                const dx = 50 + Math.cos(ang) * 16;
+                const dy = 52 + Math.sin(ang) * 16;
+                svg += `<circle cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="2.2" fill="var(--flower-center)" opacity="0.8" />`;
+              }
+            } else {
+              // 数字を表示
+              const fillColor = isFilledByAnswer ? 'var(--ans-color)' : 'var(--ink-main)';
+              const fontWeight = isFilledByAnswer ? '700' : '800';
+              // 解答ページでヒント数字と答えを区別しやすくするため、白黒時は解答数字に少し細い枠や丸みを付ける
+              if (isFilledByAnswer && state.colorMode === 'mono') {
+                svg += `<circle cx="50" cy="52" r="24" fill="#eeeeee" />`;
+              }
+              svg += `
+                <text x="50" y="54" text-anchor="middle" dominant-baseline="central"
+                  font-family="'M PLUS Rounded 1c', 'Inter', sans-serif"
+                  font-size="44" font-weight="${fontWeight}" fill="${fillColor}">${showVal}</text>
+              `;
+            }
+
+            svg += `</g>`;
+          }
+        }
+
+        // 2. 横の「ちがい」バッジを描画（左右の花びらのちょうど中央）
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N - 1; c++) {
+            const d = puzzle.hDiffs[r][c];
+            if (d > 0) {
+              const cx = pad + c * step + cellSize + gap / 2;
+              const cy = pad + r * step + 48;
+              svg += renderDiffBadgeSVG(cx, cy, d);
+            }
+          }
+        }
+
+        // 3. 縦の「ちがい」バッジを描画（上の花の下端y=90と下の花の上端y=100+gap+6のちょうど中央）
+        for (let r = 0; r < N - 1; r++) {
+          for (let c = 0; c < N; c++) {
+            const d = puzzle.vDiffs[r][c];
+            if (d > 0) {
+              const cx = pad + c * step + cellSize / 2;
+              const cy = pad + r * step + (90 + cellSize + gap + 6) / 2;
+              svg += renderDiffBadgeSVG(cx, cy, d);
+            }
+          }
+        }
+
+        svg += `</svg>`;
+        return svg;
+      }
+
+      /* ちがいバッジ（PDFの丸＋下部波模様を再現） */
+      function renderDiffBadgeSVG(cx, cy, diffVal) {
+        const r = 17.5;
+        return `
+          <g transform="translate(${cx}, ${cy})">
+            <circle cx="0" cy="0" r="${r}" fill="var(--badge-fill)" stroke="var(--badge-stroke)" stroke-width="2.4" />
+            <path d="M -14 9 Q -7 5.5, 0 9 T 14 9 A ${r} ${r} 0 0 1 -14 9 Z" fill="var(--badge-wave)" opacity="0.85" />
+            <circle cx="0" cy="0" r="${r}" fill="none" stroke="var(--badge-stroke)" stroke-width="2.4" />
+            <text x="0" y="-1" text-anchor="middle" dominant-baseline="central"
+              font-family="'M PLUS Rounded 1c', 'Inter', sans-serif"
+              font-size="21" font-weight="800" fill="var(--ink-main)">${diffVal}</text>
+          </g>
+        `;
+      }
+
+      /* -------------------------------------------------------------------
+       * ステップ5: A4縦シート（問題ページ・解答ページ）のHTML組み立て
+       * ------------------------------------------------------------------- */
+      function buildDiffHintText(maxNum) {
+        // 大きい差から最大3種類をヒント表示（例：1〜6なら差5,4,3 / 1〜3なら差2,1）
+        const parts = [];
+        const minD = Math.max(1, maxNum - 3);
+        for (let d = maxNum - 1; d >= minD; d--) {
+          const pairs = [];
+          for (let a = 1; a + d <= maxNum; a++) {
+            pairs.push(`(${a},${a + d})`);
+          }
+          parts.push(`ちがい<strong>${d}</strong> → ${pairs.join('')}`);
+        }
+        return parts.join(' ／ ');
+      }
+
+      function buildA4SheetHTML(puzzles, pageIndex, totalPages, isAnswer) {
+        const cfg = DIFF_CONFIG[state.difficulty];
+        const themeClass = state.colorMode === 'color' ? 'theme-color' : 'theme-mono';
+        const count = puzzles.length; // 1, 2, or 4
+        const pageNoBadge = totalPages > 1
+          ? `<span class="text-xs font-extrabold px-2 py-0.5 rounded-md" style="border: 1px solid var(--accent-border); color: var(--ink-sub);">No.${pageIndex + 1} / ${totalPages}</span>`
+          : '';
+
+        // タイトル・ヘッダー部
+        const headerBadge = isAnswer
+          ? `<span style="background: var(--accent-strong); color: #fff;" class="px-3 py-0.5 rounded-full text-xs font-extrabold tracking-wider">こたえ</span>`
+          : `<span style="border: 1.5px solid var(--accent-border); background: var(--accent-bg); color: var(--accent-strong);" class="px-3 py-0.5 rounded-full text-xs font-extrabold">${escapeHtml(cfg.label)}</span>`;
+
+        const nameArea = isAnswer
+          ? `<div class="flex items-center gap-2 text-xs font-bold" style="color: var(--ink-sub);"><span>※ グレー／色つきの数字が答えです</span>${pageNoBadge}</div>`
+          : `
+            <div class="flex items-end gap-3 text-xs font-bold" style="color: var(--ink-main);">
+              ${pageNoBadge}
+              <div class="flex items-end gap-1">
+                <span class="inline-block w-7 border-b border-current"></span><span>年</span>
+                <span class="inline-block w-7 border-b border-current"></span><span>組</span>
+              </div>
+              <div class="flex items-end gap-1">
+                <span>なまえ</span>
+                <span class="inline-block w-32 border-b border-current"></span>
+              </div>
+            </div>
+          `;
+
+        // ルール説明ボックス（問題ページのみ、かつ設定ON時）
+        let rulesHTML = '';
+        if (!isAnswer && state.showRules) {
+          rulesHTML = `
+            <div class="mt-3 mb-3 px-4 py-2.5 rounded-xl flex items-center gap-3.5"
+              style="border: 1.5px solid var(--accent-border); background: var(--accent-bg);">
+              <div class="shrink-0 font-extrabold text-xs px-2.5 py-1 rounded-lg text-white tracking-wider"
+                style="background: var(--accent-strong);">
+                ルール
+              </div>
+              <div class="text-[11px] leading-snug space-y-0.5 font-medium" style="color: var(--ink-main);">
+                <div><strong>①</strong> ももの花には、<strong>1から${cfg.maxNum}まで</strong>の<ruby>数字<rt>すうじ</rt></ruby>のうち、どれか1つが<ruby>入<rt>はい</rt></ruby>ります。</div>
+                <div><strong>②</strong> たて・<ruby>横<rt>よこ</rt></ruby>のどの<ruby>列<rt>れつ</rt></ruby>を<ruby>見<rt>み</rt></ruby>ても、<strong><ruby>同<rt>おな</rt></ruby>じ<ruby>数字<rt>すうじ</rt></ruby>がならばない</strong>ようにします。</div>
+                <div><strong>③</strong> <ruby>花<rt>はな</rt></ruby>の<ruby>間<rt>あいだ</rt></ruby>のまるい<ruby>数字<rt>すうじ</rt></ruby>は、はさむ2つの<ruby>花<rt>はな</rt></ruby>の<ruby>数字<rt>すうじ</rt></ruby>の<strong><ruby>大<rt>おお</rt></ruby>きさのちがい（ひきざん）</strong>です。</div>
+              </div>
+            </div>
+          `;
+        } else {
+          rulesHTML = `<div class="mt-3"></div>`;
+        }
+
+        // 問題グリッド部 (1問 / 2問 / 4問)
+        let gridClass = 'grid grid-cols-2 grid-rows-2 gap-4 flex-1 min-h-0';
+        if (count === 1) {
+          gridClass = 'grid grid-cols-1 grid-rows-1 gap-4 flex-1 min-h-0';
+        } else if (count === 2) {
+          gridClass = 'grid grid-cols-1 grid-rows-2 gap-4 flex-1 min-h-0';
+        }
+
+        let cardsHTML = '';
+        for (const p of puzzles) {
+          let svgBoxPadding = 'p-3';
+          if (count === 1) {
+            svgBoxPadding = 'p-8';
+          } else if (count === 2) {
+            svgBoxPadding = p.size >= 6 ? 'p-2.5' : 'p-3.5';
+          } else {
+            svgBoxPadding = p.size >= 4 ? 'p-2.5' : 'p-4';
+          }
+
+          cardsHTML += `
+            <div class="rounded-2xl flex flex-col overflow-hidden min-h-0"
+              style="border: 1.5px solid var(--accent-border); background: #ffffff;">
+              <!-- 問題番号ヘッダー -->
+              <div class="px-3.5 py-1.5 flex items-center justify-between shrink-0"
+                style="background: var(--accent-bg); border-bottom: 1px dashed var(--accent-border);">
+                <div class="flex items-center gap-2">
+                  <span class="font-extrabold text-sm" style="color: var(--accent-strong);">(${p.number})</span>
+                  <span class="text-[11px] font-bold" style="color: var(--ink-sub);">${p.size}×${p.size}マス（1〜${p.maxNum}）</span>
+                </div>
+                <span class="text-[11px] font-bold" style="color: var(--ink-sub);">${escapeHtml(p.badgeText)}</span>
+              </div>
+              <!-- SVG盤面 -->
+              <div class="flex-1 min-h-0 flex items-center justify-center ${svgBoxPadding}">
+                ${renderPuzzleSVG(p, isAnswer)}
+              </div>
+            </div>
+          `;
+        }
+
+        // フッター（ヒントメモ欄：1〜maxNum の差の組み合わせ表）
+        const footerHTML = !isAnswer
+          ? `
+            <div class="mt-3 pt-2 flex items-center justify-between gap-2 text-[10px]" style="border-top: 1px solid var(--accent-border); color: var(--ink-sub);">
+              <div class="truncate">
+                <strong>ヒント（1〜${cfg.maxNum}のちがい）：</strong>
+                ${buildDiffHintText(cfg.maxNum)}
+              </div>
+              <div class="font-bold shrink-0">ももの花パズル</div>
+            </div>
+          `
+          : `
+            <div class="mt-3 pt-2 flex items-center justify-between text-[10px]" style="border-top: 1px solid var(--accent-border); color: var(--ink-sub);">
+              <div>ももの花パズル 解答シート${totalPages > 1 ? `（No.${pageIndex + 1} / ${totalPages}）` : ''}</div>
+              <div class="font-bold">${escapeHtml(cfg.label)}</div>
+            </div>
+          `;
+
+        return `
+          <div class="sheet-outer">
+            <section class="a4-sheet ${themeClass}">
+              <!-- シートヘッダー -->
+              <header class="pb-2.5 flex items-end justify-between gap-3 shrink-0"
+                style="border-bottom: 2.5px solid var(--accent-strong);">
+                <div>
+                  <div class="flex items-center gap-2.5">
+                    <h1 class="text-2xl font-extrabold tracking-tight leading-none" style="color: var(--ink-main);">
+                      ${escapeHtml(state.title || 'ももの花パズル')}
+                    </h1>
+                    ${headerBadge}
+                  </div>
+                </div>
+                ${nameArea}
+              </header>
+
+              <!-- ルール欄 -->
+              ${rulesHTML}
+
+              <!-- 問題エリア -->
+              <main class="${gridClass}">
+                ${cardsHTML}
+              </main>
+
+              <!-- フッター -->
+              ${footerHTML}
+            </section>
+          </div>
+        `;
+      }
+
+      /* -------------------------------------------------------------------
+       * 画面表示・レスポンシブ縮小スケーリング
+       * ------------------------------------------------------------------- */
+      function renderSheets() {
+        const container = document.getElementById('sheets-container');
+        const totalPages = state.pages.length;
+        const parts = [];
+
+        // 問題シート（1〜N枚目）
+        for (let i = 0; i < totalPages; i++) {
+          parts.push(buildA4SheetHTML(state.pages[i], i, totalPages, false));
+        }
+
+        // 解答シート（1〜N枚目）
+        if (state.includeAnswer) {
+          for (let i = 0; i < totalPages; i++) {
+            parts.push(buildA4SheetHTML(state.pages[i], i, totalPages, true));
+          }
+        }
+
+        container.innerHTML = parts.join('');
+        updateSheetScale();
+      }
+
+      // メニュー画面を端末の画面幅・高さに自動最適化するスケーリング
+      function updateMenuScale() {
+        const menuScreen = document.getElementById('menu-screen');
+        const menuCard = document.getElementById('menu-card');
+        if (!menuScreen || !menuCard || menuScreen.classList.contains('hidden')) return;
+
+        // 狭い画面（900px未満）は1カラムの縦スクロール表示にして縮小しない
+        if (window.innerWidth < 900) {
+          menuCard.style.transform = '';
+          return;
+        }
+
+        menuCard.style.transform = 'none';
+        const availW = Math.max(320, window.innerWidth - 32);
+        const availH = Math.max(320, window.innerHeight - 32);
+        const cardW = menuCard.offsetWidth;
+        const cardH = menuCard.offsetHeight;
+
+        if (cardW > 0 && cardH > 0) {
+          const scale = Math.min(1, availW / cardW, availH / cardH);
+          menuCard.style.transform = scale < 0.999 ? `scale(${scale.toFixed(4)})` : 'none';
+        }
+      }
+
+      // A4プレビューシートを画面横幅に合わせて自動縮小
+      function updateSheetScale() {
+        const previewScreen = document.getElementById('preview-screen');
+        const container = document.getElementById('sheets-container');
+        if (!previewScreen || !container || previewScreen.classList.contains('hidden')) return;
+
+        const outers = container.querySelectorAll('.sheet-outer');
+        if (!outers.length) return;
+
+        const availW = Math.max(260, container.clientWidth);
+
+        outers.forEach(outer => {
+          const sheet = outer.querySelector('.a4-sheet');
+          if (!sheet) return;
+          const sheetW = sheet.offsetWidth || 794;
+          const sheetH = sheet.offsetHeight || 1123;
+          const scale = Math.min(1, availW / sheetW);
+
+          if (scale < 0.999) {
+            outer.style.transform = `scale(${scale.toFixed(4)})`;
+            outer.style.height = `${Math.ceil(sheetH * scale)}px`;
+          } else {
+            outer.style.transform = 'none';
+            outer.style.height = `${sheetH}px`;
+          }
+        });
+      }
+
+      /* -------------------------------------------------------------------
+       * UI更新・トースト・ローディング制御
+       * ------------------------------------------------------------------- */
+      let toastTimer = null;
+      function showToast(message) {
+        const toast = document.getElementById('toast');
+        if (!toast) return;
+        toast.textContent = message;
+        toast.classList.remove('opacity-0');
+        toast.classList.add('opacity-100');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove('opacity-100');
+          toast.classList.add('opacity-0');
+        }, 2400);
+      }
+
+      function setLoading(visible, done = 0, total = 1) {
+        const overlay = document.getElementById('loading-overlay');
+        const status = document.getElementById('loading-status');
+        const bar = document.getElementById('loading-bar');
+        if (!overlay) return;
+
+        if (visible) {
+          overlay.classList.remove('hidden');
+          const pct = Math.min(100, Math.round((done / Math.max(1, total)) * 100));
+          if (status) status.textContent = `${done} / ${total} 枚`;
+          if (bar) bar.style.width = `${pct}%`;
+        } else {
+          overlay.classList.add('hidden');
+        }
+      }
+
+      function updateDifficultyUI() {
+        const cfg = DIFF_CONFIG[state.difficulty];
+        document.querySelectorAll('.diff-btn').forEach(btn => {
+          const isActive = btn.dataset.diff === state.difficulty;
+          btn.classList.toggle('border-rose-500', isActive);
+          btn.classList.toggle('bg-rose-50/70', isActive);
+          btn.classList.toggle('shadow-sm', isActive);
+          btn.classList.toggle('border-gray-200', !isActive);
+          btn.classList.toggle('bg-white', !isActive);
+          btn.classList.toggle('hover:border-pink-300', !isActive);
+        });
+
+        // 中級・上級は1ページ最大2問まで
+        const btn4 = document.getElementById('btn-perpage-4');
+        const note = document.getElementById('perpage-note');
+        const allow4 = cfg.maxPerPage >= 4;
+
+        if (btn4) {
+          btn4.disabled = !allow4;
+          btn4.classList.toggle('opacity-40', !allow4);
+          btn4.classList.toggle('cursor-not-allowed', !allow4);
+          btn4.classList.toggle('cursor-pointer', allow4);
+        }
+        if (!allow4 && state.perPage === 4) {
+          state.perPage = 2;
+        }
+        if (note) {
+          note.textContent = allow4
+            ? '※ 中級・上級は最大2問まで'
+            : '※ この難易度は最大2問までです';
+        }
+
+        updatePerPageUI();
+      }
+
+      function updatePerPageUI() {
+        document.querySelectorAll('.perpage-btn').forEach(btn => {
+          const val = Number(btn.dataset.perpage);
+          const isActive = val === state.perPage;
+          btn.classList.toggle('border-rose-500', isActive);
+          btn.classList.toggle('bg-rose-50', isActive);
+          btn.classList.toggle('text-rose-700', isActive);
+          btn.classList.toggle('border-gray-200', !isActive);
+          btn.classList.toggle('bg-white', !isActive);
+          btn.classList.toggle('text-gray-700', !isActive);
+        });
+      }
+
+      function updatePageCountUI(rawVal) {
+        let num = parseInt(rawVal, 10);
+        if (isNaN(num)) num = 1;
+        num = Math.max(1, Math.min(50, num));
+        state.pageCount = num;
+
+        const inputNum = document.getElementById('opt-pages');
+        const inputRange = document.getElementById('opt-pages-range');
+        if (inputNum && Number(inputNum.value) !== num) inputNum.value = num;
+        if (inputRange && Number(inputRange.value) !== num) inputRange.value = num;
+
+        document.querySelectorAll('.pages-preset-btn').forEach(btn => {
+          const isActive = Number(btn.dataset.pages) === num;
+          btn.classList.toggle('border-rose-400', isActive);
+          btn.classList.toggle('bg-rose-50', isActive);
+          btn.classList.toggle('text-rose-600', isActive);
+          btn.classList.toggle('border-gray-200', !isActive);
+          btn.classList.toggle('bg-white', !isActive);
+          btn.classList.toggle('text-gray-600', !isActive);
+        });
+      }
+
+      function updateColorUI() {
+        const monoBtn = document.getElementById('color-mono');
+        const pinkBtn = document.getElementById('color-pink');
+        const isMono = state.colorMode === 'mono';
+
+        if (monoBtn) {
+          monoBtn.classList.toggle('border-rose-500', isMono);
+          monoBtn.classList.toggle('bg-rose-50', isMono);
+          monoBtn.classList.toggle('text-rose-700', isMono);
+          monoBtn.classList.toggle('border-gray-200', !isMono);
+          monoBtn.classList.toggle('bg-white', !isMono);
+          monoBtn.classList.toggle('text-gray-700', !isMono);
+        }
+        if (pinkBtn) {
+          pinkBtn.classList.toggle('border-rose-500', !isMono);
+          pinkBtn.classList.toggle('bg-rose-50', !isMono);
+          pinkBtn.classList.toggle('text-rose-700', !isMono);
+          pinkBtn.classList.toggle('border-gray-200', isMono);
+          pinkBtn.classList.toggle('bg-white', isMono);
+          pinkBtn.classList.toggle('text-gray-700', isMono);
+        }
+      }
+
+      /* -------------------------------------------------------------------
+       * プリント生成実行フロー
+       * ------------------------------------------------------------------- */
+      async function runGeneration(isRegenerate = false) {
+        try {
+          const titleInput = document.getElementById('opt-title');
+          const rulesInput = document.getElementById('opt-rules');
+          const answerInput = document.getElementById('opt-answer');
+          const pagesInput = document.getElementById('opt-pages');
+
+          if (titleInput) state.title = titleInput.value.trim() || 'ももの花パズル';
+          if (rulesInput) state.showRules = rulesInput.checked;
+          if (answerInput) state.includeAnswer = answerInput.checked;
+          if (pagesInput) updatePageCountUI(pagesInput.value);
+
+          setLoading(true, 0, state.pageCount);
+
+          const pages = await generateAllPagesAsync(
+            state.difficulty,
+            state.perPage,
+            state.pageCount,
+            (done, total) => setLoading(true, done, total)
+          );
+
+          state.pages = pages;
+
+          const cfg = DIFF_CONFIG[state.difficulty];
+          const badge = document.getElementById('toolbar-badge');
+          if (badge) {
+            badge.textContent = `${cfg.label}・${state.perPage}問×${state.pageCount}枚`;
+          }
+
+          document.getElementById('menu-screen').classList.add('hidden');
+          document.getElementById('preview-screen').classList.remove('hidden');
+          window.scrollTo({ top: 0, behavior: 'instant' });
+
+          renderSheets();
+          setLoading(false);
+          showToast(isRegenerate ? '別の問題を作成しました！' : 'A4縦プリントを作成しました！');
+        } catch (err) {
+          console.error('プリント生成エラー:', err);
+          setLoading(false);
+          showToast('問題の生成中にエラーが発生しました。もう一度お試しください。');
+        }
+      }
+
+      /* -------------------------------------------------------------------
+       * イベントリスナー登録・初期化
+       * ------------------------------------------------------------------- */
+      function initEvents() {
+        // 難易度選択
+        document.querySelectorAll('.diff-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.difficulty = btn.dataset.diff;
+            updateDifficultyUI();
+          });
+        });
+
+        // 1ページの問題数選択
+        document.querySelectorAll('.perpage-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (btn.disabled) return;
+            state.perPage = Number(btn.dataset.perpage);
+            updatePerPageUI();
+          });
+        });
+
+        // プリント枚数（数値・スライダー・プリセット）
+        const optPages = document.getElementById('opt-pages');
+        const optPagesRange = document.getElementById('opt-pages-range');
+
+        if (optPages) {
+          optPages.addEventListener('change', e => updatePageCountUI(e.target.value));
+          optPages.addEventListener('input', e => {
+            const v = parseInt(e.target.value, 10);
+            if (!isNaN(v) && v >= 1 && v <= 50) {
+              updatePageCountUI(v);
+            }
+          });
+        }
+
+        if (optPagesRange) {
+          optPagesRange.addEventListener('input', e => updatePageCountUI(e.target.value));
+        }
+
+        document.querySelectorAll('.pages-preset-btn').forEach(btn => {
+          btn.addEventListener('click', () => updatePageCountUI(btn.dataset.pages));
+        });
+
+        // 印刷カラー選択
+        const monoBtn = document.getElementById('color-mono');
+        const pinkBtn = document.getElementById('color-pink');
+        if (monoBtn) {
+          monoBtn.addEventListener('click', () => {
+            state.colorMode = 'mono';
+            updateColorUI();
+          });
+        }
+        if (pinkBtn) {
+          pinkBtn.addEventListener('click', () => {
+            state.colorMode = 'color';
+            updateColorUI();
+          });
+        }
+
+        // プリント作成ボタン
+        const btnGenerate = document.getElementById('btn-generate');
+        if (btnGenerate) {
+          btnGenerate.addEventListener('click', () => runGeneration(false));
+        }
+
+        // メニューにもどるボタン
+        const btnBack = document.getElementById('btn-back');
+        if (btnBack) {
+          btnBack.addEventListener('click', () => {
+            document.getElementById('preview-screen').classList.add('hidden');
+            document.getElementById('menu-screen').classList.remove('hidden');
+            requestAnimationFrame(updateMenuScale);
+          });
+        }
+
+        // 別の問題にするボタン
+        const btnRegenerate = document.getElementById('btn-regenerate');
+        if (btnRegenerate) {
+          btnRegenerate.addEventListener('click', () => runGeneration(true));
+        }
+
+        // 印刷ボタン
+        const btnPrint = document.getElementById('btn-print');
+        if (btnPrint) {
+          btnPrint.addEventListener('click', () => window.print());
+        }
+
+        // リサイズ時に自動スケーリングを再計算
+        window.addEventListener('resize', () => {
+          updateMenuScale();
+          updateSheetScale();
+        });
+      }
+
+      // 初期化実行
+      updateDifficultyUI();
+      updatePageCountUI(state.pageCount);
+      updateColorUI();
+      initEvents();
+      updateMenuScale();
+
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(updateMenuScale);
+      }
+    })();
+  </script>
+</body>
+</html>
